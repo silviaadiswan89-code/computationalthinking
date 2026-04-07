@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Computational Thinking Adventure</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;family=Outfit:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+html, body { height: 100%; margin: 0; box-sizing: border-box; }
+body { font-family: 'Outfit', sans-serif; }
+.mono { font-family: 'Space Mono', monospace; }
+
+/* Loading screen */
+#loadingScreen {
+  position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  opacity: 1; transition: opacity 0.5s ease;
+}
+#loadingScreen.hidden { opacity: 0; pointer-events: none; }
+
+.loading-content { text-align: center; }
+.robot-container { position: relative; width: 180px; height: 180px; margin: 0 auto 30px; }
+.robot { width: 100%; height: 100%; }
+
+.loading-text-wrapper { margin: 20px 0; }
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.loading-bar { width: 240px; height: 8px; background: #334155; border-radius: 4px; margin: 0 auto; overflow: hidden; }
+.loading-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #38bdf8, #a78bfa); width: 0%; animation: fillBar 2.5s ease-in-out infinite; background-size: 200% 100%; }
+@keyframes fillBar { 0% { width: 0%; } 50% { width: 100%; } 100% { width: 100%; } }
+
+.loading-steps {
+  display: flex; gap: 20px; justify-content: center; align-items: center; margin-top: 20px; flex-wrap: wrap;
+}
+.step-item {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0.5; transition: all 0.4s ease;
+}
+.step-item.active {
+  opacity: 1;
+}
+.step-dot {
+  width: 12px; height: 12px; border-radius: 50%; background: #94a3b8; transition: all 0.4s ease;
+}
+.step-item.active .step-dot {
+  background: #f59e0b; box-shadow: 0 0 12px rgba(245, 158, 11, 0.6); width: 16px; height: 16px;
+}
+.step-text {
+  font-size: 12px; color: #94a3b8; transition: color 0.4s ease;
+}
+.step-item.active .step-text {
+  color: #f59e0b; font-weight: 600;
+}
+.step-item.completed .step-dot {
+  background: #34d399;
+}
+.step-item.completed .step-text {
+  color: #34d399;
+}
+
+/* Top menu */
+.top-menu { position: sticky; top: 0; z-index: 50; background: linear-gradient(180deg, #0f172a 0%, rgba(15, 23, 42, 0.95) 100%); border-bottom: 1px solid #334155; padding: 12px 16px; backdrop-filter: blur(10px); display: none; }
+.top-menu.visible { display: block; }
+.menu-content { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.menu-left { display: flex; align-items: center; gap: 16px; }
+.menu-logo { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: #f8fafc; }
+.menu-logo i { color: #f59e0b; }
+.menu-center { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.menu-btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; border: none; cursor: pointer; transition: all 0.2s ease; color: #94a3b8; background: transparent; }
+.menu-btn:hover { color: #f59e0b; background: #f59e0b11; }
+.menu-btn.active { color: #f59e0b; background: #f59e0b22; }
+.menu-right { display: flex; align-items: center; gap: 8px; }
+.menu-icon-btn { width: 32px; height: 32px; border-radius: 50%; background: #1e293b; border: 1px solid #334155; color: #94a3b8; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; }
+.menu-icon-btn:hover { background: #f59e0b22; color: #f59e0b; border-color: #f59e0b; }
+
+@media (max-width: 768px) {
+  .menu-content { gap: 8px; }
+  .menu-btn { font-size: 11px; padding: 5px 10px; }
+}
+
+/* Slide transitions */
+.slide { display: none; opacity: 0; transition: opacity 0.4s ease; }
+.slide.active { display: flex; opacity: 1; }
+
+/* Cover geometric shapes */
+.geo-grid {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+}
+.geo-shape {
+  position: absolute; border-radius: 4px;
+  animation: float 8s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(5deg); }
+}
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  50% { transform: scale(1.1); opacity: 0.3; }
+  100% { transform: scale(0.8); opacity: 0.6; }
+}
+.pulse-ring { animation: pulse-ring 3s ease-in-out infinite; }
+
+/* Accordion */
+.acc-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
+.acc-content.open { max-height: 800px; }
+
+/* Game node */
+.game-node {
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.game-node:hover { transform: scale(1.03); }
+.game-node.correct { border-color: #22c55e !important; background: #f0fdf4 !important; }
+.game-node.wrong { border-color: #ef4444 !important; background: #fef2f2 !important; }
+.game-node.disabled { pointer-events: none; opacity: 0.5; }
+
+/* Progress bar */
+.progress-fill { transition: width 0.6s ease; }
+
+/* Notification toast */
+.toast {
+  position: fixed; top: 20px; right: 20px; padding: 12px 20px;
+  border-radius: 8px; z-index: 999; transform: translateX(120%);
+  transition: transform 0.3s ease; font-weight: 500;
+}
+.toast.show { transform: translateX(0); }
+
+/* Tab system */
+.tab-btn { transition: all 0.2s ease; }
+.tab-btn.active { border-bottom: 3px solid; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Stagger animation */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stagger > * {
+  opacity: 0; animation: slideUp 0.5s ease forwards;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.1s; }
+.stagger > *:nth-child(2) { animation-delay: 0.2s; }
+.stagger > *:nth-child(3) { animation-delay: 0.3s; }
+.stagger > *:nth-child(4) { animation-delay: 0.4s; }
+.stagger > *:nth-child(5) { animation-delay: 0.5s; }
+.stagger > *:nth-child(6) { animation-delay: 0.6s; }
+
+/* Button glow effect */
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+}
+button:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* Loading state */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.spinner { animation: spin 1s linear infinite; }
+
+/* Smooth focus states */
+input:focus, textarea:focus {
+  outline: none;
+}
+textarea:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+/* Timer */
+.timer { font-weight: bold; font-size: 18px; }
+.timer.warning { color: #fb7185; animation: pulse 1s infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Modal */
+.modal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 999; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
+.modal.hidden { display: none; }
+.modal-content { background: #1e293b; border-radius: 16px; padding: 24px; max-width: 500px; width: 90%; border: 1px solid #334155; animation: slideUp 0.3s ease; }
+
+/* Certificate */
+.certificate { border: 3px solid #f59e0b; padding: 40px; text-align: center; border-radius: 8px; background: linear-gradient(135deg, #0f172a, #1e293b); }
+.certificate-seal { width: 60px; height: 60px; margin: 20px auto; border-radius: 50%; background: #f59e0b; display: flex; align-items: center; justify-content: center; }
+
+/* Leaderboard */
+.leaderboard-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; }
+.leaderboard-rank { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #0f172a; }
+.rank-1 { background: #f59e0b; }
+.rank-2 { background: #a0aec0; }
+.rank-3 { background: #d97706; }
+.rank-other { background: #64748b; }
+
+/* Difficulty badges */
+.difficulty-btn { transition: all 0.2s ease; }
+.difficulty-btn.active { transform: scale(1.05); box-shadow: 0 0 12px rgba(245, 158, 11, 0.5); }
+
+/* Home button */
+.home-btn { position: fixed; top-4 right-4; z-index: 100; }
+
+@media (max-width: 768px) {
+  .certificate { padding: 20px; }
+  .modal-content { padding: 16px; }
+  html, body, #app { font-size: 14px; }
+}
+  </style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <!-- Loading Screen -->
+  <div id="loadingScreen" class="loading-content">
+   <div class="robot-container">
+    <svg class="robot" viewbox="0 0 240 280" xmlns="http://www.w3.org/2000/svg"><!-- Head with glow --> <defs>
+      <filter id="glow">
+       <fegaussianblur stddeviation="3" result="coloredBlur" />
+       <femerge>
+        <femergenode in="coloredBlur" />
+        <femergenode in="SourceGraphic" />
+       </femerge>
+      </filter>
+      <style>
+       @keyframes eyeBlink { 0%, 90%, 100% { height: 12px; } 45% { height: 2px; } }
+       @keyframes eyeGlow { 0%, 100% { r: 8; } 50% { r: 10; } }
+       @keyframes antennaBounce { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8px) rotate(5deg); } }
+       @keyframes mouthSmile { 0%, 100% { d: path('M 95 85 Q 120 95 145 85'); } 50% { d: path('M 95 80 Q 120 100 145 80'); } }
+       @keyframes bodyPulse { 0%, 100% { stroke-width: 2.5; opacity: 1; } 50% { stroke-width: 3; opacity: 0.8; } }
+       @keyframes armWave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-30deg); } 75% { transform: rotate(30deg); } }
+       @keyframes legJump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+      </style>
+     </defs> <!-- Head --> <rect x="70" y="30" width="100" height="90" rx="12" fill="none" stroke="#f59e0b" stroke-width="3" filter="url(#glow)" style="animation: bodyPulse 2s ease-in-out infinite;" /> <!-- Eyes with blink and glow --> <g id="leftEye">
+      <circle cx="95" cy="60" r="10" fill="none" stroke="#38bdf8" stroke-width="2" />
+      <circle cx="95" cy="60" r="6" fill="#38bdf8" style="animation: eyeGlow 1.5s ease-in-out infinite;" />
+     </g> <g id="rightEye">
+      <circle cx="145" cy="60" r="10" fill="none" stroke="#38bdf8" stroke-width="2" />
+      <circle cx="145" cy="60" r="6" fill="#38bdf8" style="animation: eyeGlow 1.5s ease-in-out infinite; animation-delay: 0.2s;" />
+     </g> <!-- Mouth with animation --> <path d="M 95 85 Q 120 95 145 85" stroke="#f59e0b" stroke-width="2.5" fill="none" stroke-linecap="round" style="animation: mouthSmile 2s ease-in-out infinite;" /> <!-- Antenna with bounce --> <g style="transform-origin: 120px 30px; animation: antennaBounce 1.5s ease-in-out infinite;">
+      <line x1="120" y1="30" x2="120" y2="5" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" />
+      <circle cx="120" cy="2" r="5" fill="#a78bfa" />
+     </g> <!-- Cheeks (blush) --> <circle cx="60" cy="70" r="8" fill="#f59e0b" opacity="0.3" /> <circle cx="180" cy="70" r="8" fill="#f59e0b" opacity="0.3" /> <!-- Body --> <rect x="80" y="130" width="80" height="80" rx="8" fill="none" stroke="#38bdf8" stroke-width="3" style="animation: bodyPulse 2s ease-in-out infinite;" /> <!-- Chest panel lights --> <rect x="95" y="145" width="12" height="12" rx="2" fill="#34d399" opacity="0.8" /> <rect x="113" y="145" width="12" height="12" rx="2" fill="#f59e0b" opacity="0.8" /> <rect x="131" y="145" width="12" height="12" rx="2" fill="#a78bfa" opacity="0.8" /> <circle cx="101" cy="175" r="8" fill="none" stroke="#38bdf8" stroke-width="2" opacity="0.6" /> <circle cx="119" cy="175" r="8" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.6" /> <circle cx="137" cy="175" r="8" fill="none" stroke="#a78bfa" stroke-width="2" opacity="0.6" /> <!-- Arms with wave --> <g style="transform-origin: 80px 150px; animation: armWave 1.8s ease-in-out infinite;">
+      <line x1="80" y1="150" x2="30" y2="145" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" />
+      <circle cx="25" cy="145" r="6" fill="#a78bfa" />
+     </g> <g style="transform-origin: 160px 150px; animation: armWave 1.8s ease-in-out infinite; animation-delay: 0.3s;">
+      <line x1="160" y1="150" x2="210" y2="145" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" />
+      <circle cx="215" cy="145" r="6" fill="#a78bfa" />
+     </g> <!-- Legs with jump --> <g style="animation: legJump 1.5s ease-in-out infinite;">
+      <line x1="100" y1="210" x2="100" y2="245" stroke="#34d399" stroke-width="3" stroke-linecap="round" />
+      <circle cx="100" cy="250" r="4" fill="#34d399" />
+      <line x1="140" y1="210" x2="140" y2="245" stroke="#34d399" stroke-width="3" stroke-linecap="round" />
+      <circle cx="140" cy="250" r="4" fill="#34d399" />
+     </g>
+    </svg>
+   </div><!-- Loading text with animation -->
+   <div class="loading-text-wrapper">
+    <p class="text-sm font-semibold mb-2" style="color:#f8fafc;"><span style="animation: blink 1s infinite;">Mempersiapkan</span> <span style="animation: blink 1s infinite; animation-delay: 0.2s;">.</span> <span style="animation: blink 1s infinite; animation-delay: 0.4s;">.</span> <span style="animation: blink 1s infinite; animation-delay: 0.6s;">.</span></p>
+    <p class="text-xs mb-4" style="color:#94a3b8;" id="loadingPhase">Memuat Adventure...</p>
+   </div><!-- Progress indicators -->
+   <div class="loading-bar mb-4">
+    <div class="loading-fill"></div>
+   </div><!-- Loading steps -->
+   <div class="loading-steps">
+    <div class="step-item active" id="step1">
+     <div class="step-dot"></div>
+     <p class="step-text">Inisialisasi Sistem</p>
+    </div>
+    <div class="step-item" id="step2">
+     <div class="step-dot"></div>
+     <p class="step-text">Muat Materi</p>
+    </div>
+    <div class="step-item" id="step3">
+     <div class="step-dot"></div>
+     <p class="step-text">Siap Bermain</p>
+    </div>
+   </div>
+   <p class="text-xs mt-4" style="color:#64748b;">Jangan tutup halaman ini...</p>
+  </div>
+  <div id="app" class="h-full w-full overflow-auto relative" style="background:#0f172a;">
+   <!-- Top Menu -->
+   <div class="top-menu" id="topMenu">
+    <div class="menu-content">
+     <div class="menu-left">
+      <div class="menu-logo" onclick="goSlide(1)"><i data-lucide="zap" style="width:18px;height:18px;"></i> <span>CT Adventure</span>
+      </div>
+     </div>
+     <div class="menu-center" id="menuItems">
+      <button class="menu-btn active" onclick="goSlide(1)">🏠 Beranda</button> <button class="menu-btn" onclick="goSlide(2)">📚 Tujuan</button> <button class="menu-btn" onclick="goSlide(3)">🎓 Materi</button> <button class="menu-btn" onclick="goSlide(5)">📊 Hasil</button>
+     </div>
+     <div class="menu-right">
+      <button class="menu-icon-btn" id="soundToggleBtn" onclick="toggleSound()" title="Toggle suara" aria-label="Toggle sound effects"> <i data-lucide="volume-2" style="width:16px;height:16px;"></i> </button> <button class="menu-icon-btn" onclick="openLeaderboard()" title="Lihat leaderboard" aria-label="Buka leaderboard"> <i data-lucide="trophy" style="width:16px;height:16px;"></i> </button>
+     </div>
+    </div>
+   </div><!-- Home Button (visible on all slides) -->
+   <div class="home-btn">
+    <button onclick="goSlide(1)" aria-label="Kembali ke beranda" class="inline-flex items-center justify-center w-10 h-10 rounded-full hover:scale-110 transition" style="background:#f59e0b;color:#0f172a;"><i data-lucide="home" style="width:20px;height:20px;"></i></button>
+   </div><!-- Toast -->
+   <div id="toast" class="toast text-white text-sm"></div><!-- Modals -->
+   <div id="difficultyModal" class="modal hidden">
+    <div class="modal-content">
+     <h3 class="text-xl font-bold mb-4" style="color:#f8fafc;">Pilih Tingkat Kesulitan</h3>
+     <p class="text-sm mb-6" style="color:#94a3b8;">Semakin tinggi, semakin banyak poin dan waktu lebih singkat!</p>
+     <div class="space-y-3">
+      <button onclick="selectDifficulty('easy')" class="difficulty-btn w-full p-4 rounded-lg text-left border transition" style="background:#052e16;border-color:#34d399;color:#34d399;"> <p class="font-semibold">🟢 Pemula</p><p class="text-xs mt-1">20 detik/soal, Skor x1</p></button> <button onclick="selectDifficulty('medium')" class="difficulty-btn w-full p-4 rounded-lg text-left border transition" style="background:#1e293b;border-color:#f59e0b;color:#f59e0b;"> <p class="font-semibold">🟡 Menengah</p><p class="text-xs mt-1">15 detik/soal, Skor x1.5</p></button> <button onclick="selectDifficulty('hard')" class="difficulty-btn w-full p-4 rounded-lg text-left border transition" style="background:#3b111122;border-color:#fb7185;color:#fb7185;"> <p class="font-semibold">🔴 Expert</p><p class="text-xs mt-1">10 detik/soal, Skor x2</p></button>
+     </div>
+    </div>
+   </div><!-- Leaderboard Modal -->
+   <div id="leaderboardModal" class="modal hidden">
+    <div class="modal-content">
+     <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold" style="color:#f8fafc;">🏆 Top 10 Skor</h3><button onclick="closeLeaderboard()" class="text-2xl" style="color:#94a3b8;">×</button>
+     </div>
+     <div id="leaderboardList" class="space-y-2 max-h-96 overflow-y-auto"></div><button onclick="clearLeaderboard()" class="mt-4 w-full px-3 py-2 rounded-lg text-xs font-semibold" style="background:#3b1111;color:#fb7185;">Hapus Semua Data</button>
+    </div>
+   </div><!-- Certificate Modal -->
+   <div id="certificateModal" class="modal hidden">
+    <div class="modal-content max-w-2xl">
+     <div id="certificateContent" class="certificate mb-4">
+      <p class="mono text-xs tracking-widest" style="color:#f59e0b;">SERTIFIKAT PEMBELAJARAN</p>
+      <h2 class="text-2xl font-bold my-4" style="color:#f8fafc;">Certificate of Completion</h2>
+      <div class="certificate-seal"><i data-lucide="award" style="width:36px;height:36px;color:#0f172a;"></i>
+      </div>
+      <p class="text-sm mb-2" style="color:#94a3b8;">Ini membuktikan bahwa</p>
+      <p id="certName" class="text-lg font-bold" style="color:#f59e0b;">Peserta</p>
+      <p class="text-sm mt-4 mb-2" style="color:#94a3b8;">telah menyelesaikan</p>
+      <p class="font-semibold" style="color:#f8fafc;">Computational Thinking Adventure</p>
+      <p class="text-sm mt-4 mb-2" style="color:#94a3b8;">dengan skor:</p>
+      <p id="certScore" class="text-3xl font-bold" style="color:#f59e0b;">100/100</p>
+      <p class="text-xs mt-6" style="color:#64748b;">Dikeluarkan pada: <span id="certDate"></span></p>
+     </div>
+     <div class="flex gap-2 justify-center">
+      <button onclick="downloadCertificate()" class="px-6 py-2 rounded-lg font-semibold text-sm transition" style="background:#f59e0b;color:#0f172a;">📥 Download</button> <button onclick="closeCertificate()" class="px-6 py-2 rounded-lg font-semibold text-sm border" style="border-color:#94a3b8;color:#94a3b8;">Tutup</button>
+     </div>
+    </div>
+   </div><!-- Progress Bar -->
+   <div class="fixed top-0 left-0 w-full h-1 z-50" style="background:#1e293b;">
+    <div id="progressBar" class="progress-fill h-full" style="width:0%;background:#f59e0b;"></div>
+   </div><!-- SLIDE 1: COVER -->
+   <div id="slide1" class="slide active flex-col items-center justify-center h-full w-full relative p-6 text-center">
+    <div class="geo-grid">
+     <div class="geo-shape w-16 h-16 border-2 rotate-12" style="top:10%;left:8%;border-color:#f59e0b;animation-delay:0s;"></div>
+     <div class="geo-shape w-10 h-10 rotate-45" style="top:20%;right:12%;background:#f59e0b;opacity:0.15;animation-delay:1s;"></div>
+     <div class="geo-shape w-20 h-20 rounded-full border-2" style="bottom:15%;left:15%;border-color:#38bdf8;animation-delay:2s;"></div>
+     <div class="geo-shape w-8 h-8" style="bottom:25%;right:20%;background:#38bdf8;opacity:0.2;animation-delay:0.5s;"></div>
+     <div class="geo-shape w-14 h-14 border-2 rounded-lg rotate-6" style="top:50%;left:5%;border-color:#a78bfa;animation-delay:3s;"></div>
+     <div class="geo-shape w-12 h-12 rounded-full" style="top:60%;right:8%;background:#a78bfa;opacity:0.1;animation-delay:1.5s;"></div>
+    </div>
+    <div class="relative z-10 stagger max-w-2xl mx-auto">
+     <div class="w-24 h-24 mx-auto mb-6 rounded-2xl flex items-center justify-center relative" style="background:#1e293b;border:2px solid #f59e0b;">
+      <svg width="48" height="48" viewbox="0 0 48 48" fill="none"><path d="M24 4L8 14v20l16 10 16-10V14L24 4z" stroke="#f59e0b" stroke-width="2" fill="none" /><circle cx="24" cy="24" r="6" fill="#f59e0b" opacity="0.3" /><circle cx="24" cy="24" r="3" fill="#f59e0b" />
+      </svg>
+      <div class="absolute inset-0 rounded-2xl border-2 pulse-ring" style="border-color:#f59e0b;"></div>
+     </div>
+     <p class="mono text-xs tracking-widest uppercase mb-3" style="color:#f59e0b;">Interactive Learning Game</p>
+     <h1 id="coverTitle" class="text-4xl md:text-5xl font-extrabold mb-4" style="color:#f8fafc;">Computational Thinking Adventure</h1>
+     <p id="coverSubtitle" class="text-lg mb-8 max-w-lg mx-auto" style="color:#94a3b8;">Kuasai seni pemecahan masalah kompleks melalui petualangan interaktif dunia nyata</p>
+     <div id="schoolInfo" class="text-xs mb-6" style="color:#64748b;"></div><button onclick="goSlide(2)" class="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-semibold text-base transition hover:scale-105 active:scale-95" style="background:#f59e0b;color:#0f172a;"> <i data-lucide="rocket" style="width:20px;height:20px;"></i> Mulai Petualangan </button>
+     <div class="mt-6 flex justify-center gap-3 flex-wrap text-xs" style="color:#475569;">
+      <span>Informatika • Kelas X SMA • 15-20 menit</span> <button onclick="openLeaderboard()" class="inline-flex items-center gap-1" style="color:#f59e0b;"><i data-lucide="trophy" style="width:14px;height:14px;"></i> Top Skor</button>
+     </div>
+    </div>
+   </div><!-- SLIDE 2: TUJUAN & KONTEKS -->
+   <div id="slide2" class="slide flex-col h-full w-full overflow-auto">
+    <div class="max-w-3xl mx-auto p-6 md:p-10 w-full stagger">
+     <button onclick="goSlide(1)" class="inline-flex items-center gap-1 text-sm mb-6 hover:underline" style="color:#94a3b8;" aria-label="Kembali ke slide sebelumnya"><i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Kembali</button>
+     <div class="flex items-center gap-3 mb-2">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:#f59e0b22;"><i data-lucide="target" style="width:20px;height:20px;color:#f59e0b;"></i>
+      </div>
+      <p class="mono text-xs tracking-widest uppercase" style="color:#f59e0b;">Slide 2 / 6</p>
+     </div>
+     <h2 class="text-3xl font-bold mb-6" style="color:#f8fafc;">Mengapa Problem Solving Itu Penting?</h2>
+     <div class="grid md:grid-cols-2 gap-4 mb-8">
+      <div class="rounded-xl p-5 border" style="background:#1e293b;border-color:#334155;">
+       <div class="flex items-center gap-3 mb-3">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:#38bdf822;"><i data-lucide="briefcase" style="width:16px;height:16px;color:#38bdf8;"></i>
+        </div>
+        <h3 class="font-semibold" style="color:#f8fafc;">Dunia Kerja</h3>
+       </div>
+       <p class="text-sm leading-relaxed" style="color:#94a3b8;">92% perusahaan teknologi menempatkan problem solving sebagai skill #1 yang dicari. Bukan sekadar coding, tapi cara berpikir sistematis.</p>
+      </div>
+      <div class="rounded-xl p-5 border" style="background:#1e293b;border-color:#334155;">
+       <div class="flex items-center gap-3 mb-3">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:#a78bfa22;"><i data-lucide="puzzle" style="width:16px;height:16px;color:#a78bfa;"></i>
+        </div>
+        <h3 class="font-semibold" style="color:#f8fafc;">Kehidupan Sehari-hari</h3>
+       </div>
+       <p class="text-sm leading-relaxed" style="color:#94a3b8;">Dari mengatur jadwal, merencanakan perjalanan, hingga mengelola keuangan — semua butuh pemikiran komputasional.</p>
+      </div>
+      <div class="rounded-xl p-5 border" style="background:#1e293b;border-color:#334155;">
+       <div class="flex items-center gap-3 mb-3">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:#34d39922;"><i data-lucide="graduation-cap" style="width:16px;height:16px;color:#34d399;"></i>
+        </div>
+        <h3 class="font-semibold" style="color:#f8fafc;">Akademik</h3>
+       </div>
+       <p class="text-sm leading-relaxed" style="color:#94a3b8;">Computational Thinking masuk kurikulum global. Ini pondasi untuk Matematika, Sains, dan tentu saja Informatika.</p>
+      </div>
+      <div class="rounded-xl p-5 border" style="background:#1e293b;border-color:#334155;">
+       <div class="flex items-center gap-3 mb-3">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:#fb718522;"><i data-lucide="zap" style="width:16px;height:16px;color:#fb7185;"></i>
+        </div>
+        <h3 class="font-semibold" style="color:#f8fafc;">Tujuan Hari Ini</h3>
+       </div>
+       <p class="text-sm leading-relaxed" style="color:#94a3b8;">Menerapkan 4 pilar CT — Dekomposisi, Pengenalan Pola, Abstraksi, dan Algoritma — dalam simulasi nyata.</p>
+      </div>
+     </div>
+     <div class="rounded-xl p-6 border mb-8" style="background:#f59e0b0d;border-color:#f59e0b33;">
+      <p class="text-sm font-medium" style="color:#f59e0b;">💡 Fun Fact: Google, NASA, dan rumah sakit terbesar dunia menggunakan prinsip Computational Thinking untuk menyelesaikan masalah paling rumit mereka.</p>
+     </div>
+     <div class="rounded-xl p-5 border" style="background:#34d3991a;border-color:#34d39933;">
+      <p class="text-xs" style="color:#34d399;">✨ <strong>Tips Aksesibilitas:</strong> Game ini dirancang untuk screen reader. Gunakan Tab untuk navigasi, Enter untuk tombol, dan Spasi untuk pilihan jawaban.</p>
+     </div>
+     <div class="flex justify-end">
+      <button onclick="goSlide(3)" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition hover:scale-105" style="background:#f59e0b;color:#0f172a;" aria-label="Lanjut ke slide materi"> Pelajari Materi <i data-lucide="arrow-right" style="width:18px;height:18px;"></i> </button>
+     </div>
+    </div>
+   </div><!-- SLIDE 3: MATERI INTERAKTIF -->
+   <div id="slide3" class="slide flex-col h-full w-full overflow-auto">
+    <div class="max-w-3xl mx-auto p-6 md:p-10 w-full stagger">
+     <button onclick="goSlide(2)" class="inline-flex items-center gap-1 text-sm mb-6 hover:underline" style="color:#94a3b8;" aria-label="Kembali ke slide tujuan"><i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Kembali</button>
+     <div class="flex items-center gap-3 mb-2">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:#38bdf822;"><i data-lucide="book-open" style="width:20px;height:20px;color:#38bdf8;"></i>
+      </div>
+      <p class="mono text-xs tracking-widest uppercase" style="color:#38bdf8;">Slide 3 / 6</p>
+     </div>
+     <h2 class="text-3xl font-bold mb-2" style="color:#f8fafc;">4 Pilar Computational Thinking</h2>
+     <p class="text-sm mb-6" style="color:#94a3b8;">Klik setiap tab untuk mempelajari pilar-pilar penting ini.</p><!-- Tabs -->
+     <div class="flex gap-1 mb-6 overflow-x-auto pb-2" id="tabBar" role="tablist">
+      <button class="tab-btn px-4 py-2 rounded-t-lg text-sm font-semibold whitespace-nowrap active" style="color:#f59e0b;border-color:#f59e0b;" onclick="switchTab(0)" role="tab" aria-selected="true">🔍 Dekomposisi</button> <button class="tab-btn px-4 py-2 rounded-t-lg text-sm font-semibold whitespace-nowrap" style="color:#94a3b8;" onclick="switchTab(1)" role="tab" aria-selected="false">🔁 Pola</button> <button class="tab-btn px-4 py-2 rounded-t-lg text-sm font-semibold whitespace-nowrap" style="color:#94a3b8;" onclick="switchTab(2)" role="tab" aria-selected="false">🎯 Abstraksi</button> <button class="tab-btn px-4 py-2 rounded-t-lg text-sm font-semibold whitespace-nowrap" style="color:#94a3b8;" onclick="switchTab(3)" role="tab" aria-selected="false">📋 Algoritma</button>
+     </div><!-- Tab Panels -->
+     <div id="tabPanel0" class="tab-panel active rounded-xl p-6 border" style="background:#1e293b;border-color:#334155;">
+      <h3 class="text-xl font-bold mb-3" style="color:#f59e0b;">Dekomposisi</h3>
+      <p class="text-sm mb-4 leading-relaxed" style="color:#cbd5e1;">Memecah masalah besar menjadi bagian-bagian kecil yang lebih mudah ditangani.</p>
+      <div class="rounded-lg p-4 mb-4" style="background:#0f172a;">
+       <p class="mono text-xs mb-2" style="color:#f59e0b;">// Contoh Dunia Nyata</p>
+       <p class="text-sm" style="color:#e2e8f0;"><strong>Masalah:</strong> Mengatur acara pentas seni sekolah</p>
+       <p class="text-sm mt-1" style="color:#94a3b8;">↓ Dipecah menjadi:</p>
+       <ul class="text-sm mt-1 space-y-1" style="color:#38bdf8;">
+        <li>→ Menentukan tanggal &amp; venue</li>
+        <li>→ Menyiapkan penampil &amp; jadwal</li>
+        <li>→ Mengurus logistik (sound, dekorasi)</li>
+        <li>→ Promosi &amp; tiket</li>
+       </ul>
+      </div>
+      <p class="text-xs italic" style="color:#64748b;">💡 Tip: Jika masalah terasa overwhelming, pecah jadi 3-5 sub-masalah dulu!</p>
+     </div>
+     <div id="tabPanel1" class="tab-panel rounded-xl p-6 border" style="background:#1e293b;border-color:#334155;">
+      <h3 class="text-xl font-bold mb-3" style="color:#38bdf8;">Pengenalan Pola</h3>
+      <p class="text-sm mb-4 leading-relaxed" style="color:#cbd5e1;">Menemukan kesamaan atau tren dalam data/masalah untuk mempercepat solusi.</p>
+      <div class="rounded-lg p-4 mb-4" style="background:#0f172a;">
+       <p class="mono text-xs mb-2" style="color:#38bdf8;">// Contoh</p>
+       <p class="text-sm" style="color:#e2e8f0;">Jadwal bentrok Lab Komputer:</p>
+       <p class="text-sm mt-1" style="color:#94a3b8;">Senin: Kelas A &amp; C bentrok jam 08-10</p>
+       <p class="text-sm" style="color:#94a3b8;">Rabu: Kelas B &amp; D bentrok jam 08-10</p>
+       <p class="text-sm mt-2" style="color:#38bdf8;">📌 Pola: Bentrok selalu terjadi di jam pertama → Solusi: Geser salah satu ke jam 10-12</p>
+      </div>
+      <p class="text-xs italic" style="color:#64748b;">💡 Pola membantu kita tidak perlu memecahkan masalah yang sama berulang kali.</p>
+     </div>
+     <div id="tabPanel2" class="tab-panel rounded-xl p-6 border" style="background:#1e293b;border-color:#334155;">
+      <h3 class="text-xl font-bold mb-3" style="color:#a78bfa;">Abstraksi</h3>
+      <p class="text-sm mb-4 leading-relaxed" style="color:#cbd5e1;">Menyaring informasi — fokus pada yang penting, abaikan detail yang tidak relevan.</p>
+      <div class="rounded-lg p-4 mb-4" style="background:#0f172a;">
+       <p class="mono text-xs mb-2" style="color:#a78bfa;">// Contoh</p>
+       <p class="text-sm" style="color:#e2e8f0;">Untuk menyelesaikan jadwal bentrok, yang relevan:</p>
+       <ul class="text-sm mt-1 space-y-1">
+        <li style="color:#34d399;">✅ Jam mulai &amp; selesai setiap kelas</li>
+        <li style="color:#34d399;">✅ Ruangan yang digunakan</li>
+        <li style="color:#34d399;">✅ Jumlah slot waktu tersedia</li>
+        <li style="color:#ef4444;">❌ Nama guru (tidak relevan)</li>
+        <li style="color:#ef4444;">❌ Warna baju siswa (tidak relevan)</li>
+       </ul>
+      </div>
+      <p class="text-xs italic" style="color:#64748b;">💡 Abstraksi = Zoom out untuk melihat gambaran besar, bukan detail kecil.</p>
+     </div>
+     <div id="tabPanel3" class="tab-panel rounded-xl p-6 border" style="background:#1e293b;border-color:#334155;">
+      <h3 class="text-xl font-bold mb-3" style="color:#34d399;">Algoritma</h3>
+      <p class="text-sm mb-4 leading-relaxed" style="color:#cbd5e1;">Menyusun langkah-langkah terstruktur dan berurutan untuk menyelesaikan masalah. Ada 2 jenis penting:</p><!-- Searching -->
+      <div class="rounded-lg p-4 mb-4" style="background:#0f172a;">
+       <p class="font-semibold text-sm mb-2" style="color:#38bdf8;">🔍 Algoritma Searching (Pencarian)</p>
+       <p class="text-xs mb-2" style="color:#94a3b8;">Mencari data tertentu dalam kumpulan data.</p>
+       <div class="space-y-2 text-xs" style="color:#e2e8f0;">
+        <p><strong style="color:#34d399;">Linear Search:</strong> Periksa satu per satu dari awal sampai ketemu</p>
+        <p><strong style="color:#34d399;">Binary Search:</strong> Potong setengah terus sampai ketemu (hanya untuk data terurut)</p>
+        <p style="color:#94a3b8;">Contoh: Cari nomor siswa 12345 dalam daftar — gunakan algoritma searching!</p>
+       </div>
+      </div><!-- Sorting -->
+      <div class="rounded-lg p-4 mb-4" style="background:#0f172a;">
+       <p class="font-semibold text-sm mb-2" style="color:#38bdf8;">📊 Algoritma Sorting (Pengurutan)</p>
+       <p class="text-xs mb-2" style="color:#94a3b8;">Mengurutkan data dari kecil ke besar atau sebaliknya.</p>
+       <div class="space-y-2 text-xs" style="color:#e2e8f0;">
+        <p><strong style="color:#34d399;">Bubble Sort:</strong> Bandingkan pasangan, tukar jika salah urutan (lambat tapi sederhana)</p>
+        <p><strong style="color:#34d399;">Selection Sort:</strong> Cari min/max, pindahkan ke posisi benar (sedang)</p>
+        <p><strong style="color:#34d399;">Quick Sort:</strong> Pilih pivot, pisah data (cepat)</p>
+        <p style="color:#94a3b8;">Contoh: Urutkan nilai siswa dari tertinggi ke terendah — gunakan sorting!</p>
+       </div>
+      </div>
+      <p class="text-xs italic" style="color:#64748b;">💡 Choosing the right algorithm = Choosing the right tool for the job!</p>
+     </div>
+     <div class="flex justify-end mt-6">
+      <button onclick="goSlide(4)" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition hover:scale-105" style="background:#f59e0b;color:#0f172a;" aria-label="Mulai tantangan game"> Mulai Tantangan! <i data-lucide="gamepad-2" style="width:18px;height:18px;"></i> </button>
+     </div>
+    </div>
+   </div><!-- SLIDE 4: MINI GAME -->
+   <div id="slide4" class="slide flex-col h-full w-full overflow-auto">
+    <div class="max-w-3xl mx-auto p-6 md:p-10 w-full">
+     <button onclick="goSlide(3)" class="inline-flex items-center gap-1 text-sm mb-6 hover:underline" style="color:#94a3b8;" aria-label="Kembali ke slide materi"><i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Kembali</button>
+     <div class="flex items-center gap-3 mb-2">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:#a78bfa22;"><i data-lucide="gamepad-2" style="width:20px;height:20px;color:#a78bfa;"></i>
+      </div>
+      <p class="mono text-xs tracking-widest uppercase" style="color:#a78bfa;">Slide 4 / 6</p>
+     </div>
+     <h2 class="text-2xl font-bold mb-1" style="color:#f8fafc;">🧩 Simulasi: Jadwal Lab Bentrok!</h2>
+     <p class="text-sm mb-6" style="color:#94a3b8;">Kamu adalah admin lab sekolah. Ada 5 kelas yang minta jadwal lab, tapi banyak yang bentrok! Gunakan CT untuk menyelesaikannya.</p><!-- Score display -->
+     <div class="flex items-center justify-between mb-6 rounded-xl p-4 border gap-2 flex-wrap" style="background:#1e293b;border-color:#334155;">
+      <div class="flex items-center gap-3">
+       <i data-lucide="trophy" style="width:20px;height:20px;color:#f59e0b;"></i> <span class="font-semibold text-sm" style="color:#f8fafc;">Skor: <span id="gameScore">0</span>/<span id="maxScore">100</span></span>
+      </div>
+      <div class="flex items-center gap-3">
+       <i data-lucide="help-circle" style="width:20px;height:20px;color:#38bdf8;"></i> <span class="text-xs" style="color:#94a3b8;">Tahap: <span id="gameStep">1</span>/5</span>
+      </div>
+      <div id="timerDisplay" class="flex items-center gap-2">
+       <i data-lucide="clock" style="width:16px;height:16px;color:#f59e0b;"></i> <span class="timer text-sm" id="timer">20</span>
+      </div>
+     </div><!-- Game Container -->
+     <div id="gameContainer"></div>
+     <div id="gameNextBtn" class="flex justify-end mt-6" style="display:none;">
+      <button onclick="nextGameStep()" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition hover:scale-105" style="background:#f59e0b;color:#0f172a;" aria-label="Lanjut ke pertanyaan berikutnya"> Langkah Berikutnya <i data-lucide="arrow-right" style="width:18px;height:18px;"></i> </button>
+     </div>
+     <div id="gameFinishBtn" class="flex justify-end mt-6" style="display:none;">
+      <button onclick="goSlide(5)" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition hover:scale-105" style="background:#f59e0b;color:#0f172a;" aria-label="Lihat hasil dan feedback"> Lihat Hasil <i data-lucide="bar-chart-3" style="width:18px;height:18px;"></i> </button>
+     </div>
+    </div>
+   </div><!-- SLIDE 5: FEEDBACK & SKOR -->
+   <div id="slide5" class="slide flex-col h-full w-full overflow-auto">
+    <div class="max-w-3xl mx-auto p-6 md:p-10 w-full stagger">
+     <div class="flex items-center gap-3 mb-2">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:#34d39922;"><i data-lucide="bar-chart-3" style="width:20px;height:20px;color:#34d399;"></i>
+      </div>
+      <p class="mono text-xs tracking-widest uppercase" style="color:#34d399;">Slide 5 / 6</p>
+     </div>
+     <h2 class="text-3xl font-bold mb-6" style="color:#f8fafc;">Hasil Petualanganmu</h2><!-- Score Card -->
+     <div class="rounded-2xl p-8 border text-center mb-6" style="background:#1e293b;border-color:#334155;">
+      <div class="w-24 h-24 mx-auto rounded-full flex items-center justify-center mb-4" id="scoreCircle" style="background:#f59e0b22;border:3px solid #f59e0b;">
+       <span id="finalScore" class="text-3xl font-extrabold" style="color:#f59e0b;">0</span>
+      </div>
+      <p id="scoreLabel" class="text-lg font-semibold mb-1" style="color:#f8fafc;">Memuat...</p>
+      <p id="scoreDesc" class="text-sm" style="color:#94a3b8;"></p>
+     </div><!-- Detailed Feedback -->
+     <div id="feedbackList" class="space-y-3 mb-6"></div>
+     <div class="flex justify-end">
+      <button onclick="goSlide(6)" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition hover:scale-105" style="background:#f59e0b;color:#0f172a;"> Refleksi <i data-lucide="arrow-right" style="width:18px;height:18px;"></i> </button>
+     </div>
+     <div id="certificateShowBtn" class="text-center mt-4">
+      <button onclick="showCertificate(score)" class="inline-flex items-center gap-2 px-6 py-2 rounded-lg font-semibold text-sm border" style="border-color:#f59e0b;color:#f59e0b;"><i data-lucide="award" style="width:16px;height:16px;"></i> Lihat Sertifikat</button>
+     </div>
+    </div>
+   </div><!-- SLIDE 6: REFLEKSI -->
+   <div id="slide6" class="slide flex-col h-full w-full overflow-auto">
+    <div class="max-w-3xl mx-auto p-6 md:p-10 w-full stagger">
+     <div class="flex items-center gap-3 mb-2">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:#fb718522;"><i data-lucide="message-circle" style="width:20px;height:20px;color:#fb7185;"></i>
+      </div>
+      <p class="mono text-xs tracking-widest uppercase" style="color:#fb7185;">Slide 6 / 6</p>
+     </div>
+     <h2 class="text-3xl font-bold mb-2" style="color:#f8fafc;">Refleksi &amp; Penutup</h2>
+     <p class="text-sm mb-6" style="color:#94a3b8;">Tuliskan satu hal paling penting yang kamu pelajari hari ini.</p>
+     <div class="rounded-xl p-6 border mb-6" style="background:#1e293b;border-color:#334155;">
+      <label for="reflectionInput" class="block text-sm font-semibold mb-2" style="color:#f8fafc;">✍️ Refleksi Saya:</label> <textarea id="reflectionInput" rows="4" placeholder="Contoh: Saya belajar bahwa memecah masalah besar menjadi bagian kecil membuat semuanya lebih mudah..." class="w-full rounded-lg p-4 text-sm border focus:outline-none focus:ring-2" style="background:#0f172a;border-color:#334155;color:#e2e8f0;resize:vertical;"></textarea> <button onclick="saveReflection()" id="saveBtn" class="mt-3 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold text-sm transition hover:scale-105" style="background:#f59e0b;color:#0f172a;"> <i data-lucide="save" style="width:16px;height:16px;"></i> Simpan Refleksi </button>
+      <div id="saveConfirm" class="mt-2 text-sm" style="color:#34d399;display:none;">
+       ✅ Tersimpan di browser kamu!
+      </div>
+     </div>
+     <div id="prevReflection" style="display:none;" class="rounded-xl p-5 border mb-6">
+      <p class="text-xs font-semibold mb-1" style="color:#94a3b8;">Refleksi tersimpan sebelumnya:</p>
+      <p id="prevReflectionText" class="text-sm italic" style="color:#cbd5e1;"></p>
+     </div>
+     <div class="rounded-xl p-6 border text-center" style="background:#0f172a;border-color:#f59e0b33;">
+      <p class="text-lg font-bold mb-2" style="color:#f59e0b;">🎉 Petualangan Selesai!</p>
+      <p class="text-sm mb-4" style="color:#94a3b8;">Kamu sekarang punya bekal Computational Thinking untuk menghadapi masalah kompleks apapun.</p><button onclick="goSlide(1)" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold transition hover:scale-105 border" style="border-color:#f59e0b;color:#f59e0b;"> <i data-lucide="rotate-ccw" style="width:18px;height:18px;"></i> Ulangi Petualangan </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+// ========== CONFIG & SDK ==========
+const defaultConfig = {
+  game_title: 'Computational Thinking Adventure',
+  cover_subtitle: 'Kuasai seni pemecahan masalah kompleks melalui petualangan interaktif dunia nyata',
+  background_color: '#0f172a',
+  surface_color: '#1e293b',
+  text_color: '#f8fafc',
+  accent_color: '#f59e0b',
+  secondary_color: '#94a3b8',
+  font_family: 'Outfit',
+  font_size: 16
+};
+
+const difficulties = {
+  easy: { multiplier: 1, timePerQuestion: 20, label: '🟢 Pemula' },
+  medium: { multiplier: 1.5, timePerQuestion: 15, label: '🟡 Menengah' },
+  hard: { multiplier: 2, timePerQuestion: 10, label: '🔴 Expert' }
+};
+
+let currentDifficulty = 'easy';
+let timeRemaining = 20;
+let timerInterval = null;
+let soundEnabled = true;
+
+function playSound(type) {
+  if (!soundEnabled) return;
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    if (type === 'correct') {
+      oscillator.frequency.value = 800;
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.3);
+    } else if (type === 'wrong') {
+      oscillator.frequency.value = 400;
+      gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.2);
+    }
+  } catch (e) {}
+}
+
+function applyConfig(config) {
+  const t = document.getElementById('coverTitle');
+  const s = document.getElementById('coverSubtitle');
+  if (t) t.textContent = config.game_title || defaultConfig.game_title;
+  if (s) s.textContent = config.cover_subtitle || defaultConfig.cover_subtitle;
+
+  const schoolInfo = document.getElementById('schoolInfo');
+  if (schoolInfo) {
+    let info = 'Informatika • Kelas X SMA • 15-20 menit';
+    if (config.school_name) info = config.school_name + ' • ' + info;
+    if (config.teacher_name) info += ' • ' + config.teacher_name;
+    schoolInfo.textContent = info;
+  }
+
+  const app = document.getElementById('app');
+  if (app) app.style.background = config.background_color || defaultConfig.background_color;
+
+  const font = config.font_family || defaultConfig.font_family;
+  document.body.style.fontFamily = `${font}, Outfit, sans-serif`;
+}
+
+if (window.elementSdk) {
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => { applyConfig(config); },
+    mapToCapabilities: (config) => ({
+      recolorables: [
+        { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }},
+        { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }},
+        { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }},
+        { get: () => config.accent_color || defaultConfig.accent_color, set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }},
+        { get: () => config.secondary_color || defaultConfig.secondary_color, set: (v) => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); }}
+      ],
+      borderables: [],
+      fontEditable: {
+        get: () => config.font_family || defaultConfig.font_family,
+        set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+      },
+      fontSizeable: {
+        get: () => config.font_size || defaultConfig.font_size,
+        set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+      }
+    }),
+    mapToEditPanelValues: (config) => new Map([
+      ['game_title', config.game_title || defaultConfig.game_title],
+      ['cover_subtitle', config.cover_subtitle || defaultConfig.cover_subtitle]
+    ])
+  });
+}
+
+function saveScore(points, difficulty) {
+  try {
+    let leaderboard = JSON.parse(localStorage.getItem('ct_leaderboard') || '[]');
+    leaderboard.push({ score: points, difficulty, date: new Date().toISOString(), name: 'Peserta' });
+    leaderboard.sort((a, b) => b.score - a.score);
+    leaderboard = leaderboard.slice(0, 10);
+    localStorage.setItem('ct_leaderboard', JSON.stringify(leaderboard));
+  } catch(e) {}
+}
+
+function openLeaderboard() {
+  const modal = document.getElementById('leaderboardModal');
+  modal.classList.remove('hidden');
+  loadLeaderboardDisplay();
+}
+
+function closeLeaderboard() {
+  document.getElementById('leaderboardModal').classList.add('hidden');
+}
+
+function loadLeaderboardDisplay() {
+  try {
+    const leaderboard = JSON.parse(localStorage.getItem('ct_leaderboard') || '[]');
+    const list = document.getElementById('leaderboardList');
+    if (leaderboard.length === 0) {
+      list.innerHTML = '<p class="text-center text-sm" style="color:#94a3b8;">Belum ada data. Mainkan game untuk mendapat skor!</p>';
+      return;
+    }
+    list.innerHTML = leaderboard.map((entry, idx) => {
+      const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : 'rank-other';
+      return `<div class="leaderboard-item"><div class="flex items-center gap-3"><span class="leaderboard-rank ${rankClass}">${idx + 1}</span><div><p class="text-sm font-semibold" style="color:#f8fafc;">Peserta #${idx + 1}</p><p class="text-xs" style="color:#94a3b8;">${difficulties[entry.difficulty].label}</p></div></div><span class="font-bold text-lg" style="color:#f59e0b;">${entry.score}</span></div>`;
+    }).join('');
+  } catch(e) {}
+}
+
+function clearLeaderboard() {
+  if (confirm('Hapus semua data leaderboard?')) {
+    try { localStorage.removeItem('ct_leaderboard'); } catch(e) {}
+    loadLeaderboardDisplay();
+    showToast('Leaderboard direset', 'success');
+  }
+}
+
+function showCertificate(finalScore) {
+  const modal = document.getElementById('certificateModal');
+  document.getElementById('certName').textContent = 'Peserta Istimewa';
+  document.getElementById('certScore').textContent = finalScore + '/' + document.getElementById('maxScore').textContent;
+  document.getElementById('certDate').textContent = new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+  modal.classList.remove('hidden');
+  setTimeout(() => lucide.createIcons(), 50);
+}
+
+function closeCertificate() {
+  document.getElementById('certificateModal').classList.add('hidden');
+}
+
+function downloadCertificate() {
+  const content = document.getElementById('certificateContent');
+  const canvas = document.createElement('canvas');
+  canvas.width = 1000;
+  canvas.height = 600;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = 'bold 24px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('SERTIFIKAT PEMBELAJARAN', canvas.width / 2, 80);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '20px Arial';
+  ctx.fillText(document.getElementById('certScore').textContent, canvas.width / 2, 350);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '12px Arial';
+  ctx.fillText(document.getElementById('certDate').textContent, canvas.width / 2, 500);
+  const link = document.createElement('a');
+  link.href = canvas.toDataURL('image/png');
+  link.download = 'sertifikat_ct.png';
+  link.click();
+  showToast('Sertifikat berhasil diunduh!', 'success');
+}
+
+function selectDifficulty(diff) {
+  currentDifficulty = diff;
+  document.getElementById('difficultyModal').classList.add('hidden');
+  initGame();
+}
+
+function startTimer() {
+  timeRemaining = difficulties[currentDifficulty].timePerQuestion;
+  document.getElementById('timer').textContent = timeRemaining;
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeRemaining--;
+    const timerEl = document.getElementById('timer');
+    timerEl.textContent = timeRemaining;
+    timerEl.classList.toggle('warning', timeRemaining <= 5);
+    if (timeRemaining <= 0) {
+      clearInterval(timerInterval);
+      autoSelectWrong();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+}
+
+let currentSlide = 1;
+function goSlide(n) {
+  stopTimer();
+  document.getElementById('slide' + currentSlide).classList.remove('active');
+  currentSlide = n;
+  
+  // Show menu when game starts (slide 2 onwards)
+  const topMenu = document.getElementById('topMenu');
+  if (n >= 2) {
+    topMenu.classList.add('visible');
+  } else {
+    topMenu.classList.remove('visible');
+  }
+  
+  const menuBtns = document.querySelectorAll('.menu-btn');
+  menuBtns.forEach(btn => btn.classList.remove('active'));
+  if (n === 1) menuBtns[0].classList.add('active');
+  else if (n === 2) menuBtns[1].classList.add('active');
+  else if (n === 3) menuBtns[2].classList.add('active');
+  else if (n === 5) menuBtns[3].classList.add('active');
+  const next = document.getElementById('slide' + n);
+  next.classList.add('active');
+  next.scrollTop = 0;
+  document.getElementById('progressBar').style.width = ((n - 1) / 5 * 100) + '%';
+  if (n === 4) {
+    document.getElementById('difficultyModal').classList.remove('hidden');
+  }
+  if (n === 5) showResults();
+  if (n === 6) loadReflection();
+  setTimeout(() => lucide.createIcons(), 50);
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('soundToggleBtn');
+  if (soundEnabled) {
+    btn.style.background = '#1e293b';
+    btn.style.color = '#f59e0b';
+    btn.innerHTML = '<i data-lucide="volume-2" style="width:16px;height:16px;"></i>';
+  } else {
+    btn.style.background = '#3b1111';
+    btn.style.color = '#fb7185';
+    btn.innerHTML = '<i data-lucide="volume-x" style="width:16px;height:16px;"></i>';
+  }
+  setTimeout(() => lucide.createIcons(), 10);
+}
+
+window.addEventListener('load', () => {
+  const steps = ['step1', 'step2', 'step3'];
+  const phases = ['Inisialisasi Sistem...', 'Muat Materi...', 'Persiapan Akhir...'];
+  let currentPhase = 0;
+  const phaseInterval = setInterval(() => {
+    if (currentPhase > 0) {
+      document.getElementById(steps[currentPhase - 1]).classList.remove('active');
+      document.getElementById(steps[currentPhase - 1]).classList.add('completed');
+    }
+    if (currentPhase < 3) {
+      document.getElementById(steps[currentPhase]).classList.add('active');
+      document.getElementById('loadingPhase').textContent = phases[currentPhase];
+      currentPhase++;
+    } else {
+      clearInterval(phaseInterval);
+      setTimeout(() => {
+        const loadingScreen = document.getElementById('loadingScreen');
+        loadingScreen.classList.add('hidden');
+      }, 800);
+    }
+  }, 900);
+});
+
+function switchTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+    b.style.color = i === idx ? '#f59e0b' : '#94a3b8';
+    b.style.borderColor = i === idx ? '#f59e0b' : 'transparent';
+  });
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('tabPanel' + i).classList.toggle('active', i === idx);
+  }
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = type === 'success' ? '#22c55e' : type === 'error' ? '#ef4444' : '#f59e0b';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+const gameData = [
+  {
+    step: 1, pillar: 'Dekomposisi',
+    question: 'Langkah pertama: Ada 5 kelas minta lab di waktu yang sama. Apa yang harus kamu lakukan dulu?',
+    options: [
+      { text: 'Pecah masalah: Daftar semua kelas, jam yang diminta, dan ruangan yang tersedia', correct: true },
+      { text: 'Langsung tolak 3 kelas yang terakhir mendaftar', correct: false },
+      { text: 'Suruh semua kelas pakai lab bersamaan', correct: false }
+    ],
+    correctFeedback: '✅ Benar! Dekomposisi = pecah masalah besar jadi data kecil: daftar kelas, daftar jam, daftar ruang. Dengan ini kamu bisa melihat semua komponen yang perlu ditangani.',
+    wrongFeedback: '❌ Kurang tepat. Menolak tanpa analisis atau memaksakan semua bukan solusi. Langkah pertama CT adalah dekomposisi — pecah masalah jadi komponen yang bisa dianalisis.',
+    points: 20
+  },
+  {
+    step: 2, pillar: 'Pengenalan Pola',
+    question: 'Setelah mendaftar semua, kamu menemukan: Kelas A, C, E minta Senin 08-10. Kelas B, D minta Rabu 08-10. Apa pola yang kamu lihat?',
+    options: [
+      { text: 'Tidak ada pola, semua acak', correct: false },
+      { text: 'Bentrok selalu terjadi di jam 08-10 (jam pertama) — ini pola berulang', correct: true },
+      { text: 'Masalahnya hanya di hari Senin', correct: false }
+    ],
+    correctFeedback: '✅ Tepat! Polanya: semua bentrok di jam pertama (08-10). Dengan mengenali pola ini, kamu bisa membuat solusi umum: sebar kelas ke slot 10-12 dan 13-15.',
+    wrongFeedback: '❌ Perhatikan lebih teliti. Baik Senin maupun Rabu, bentrok terjadi di JAM YANG SAMA (08-10). Ini pola berulang yang bisa kita gunakan untuk strategi penjadwalan.',
+    points: 20
+  },
+  {
+    step: 3, pillar: 'Abstraksi',
+    question: 'Untuk menyusun jadwal, informasi mana yang PALING relevan?',
+    options: [
+      { text: 'Nama guru, jumlah siswa, dan warna seragam kelas', correct: false },
+      { text: 'Slot waktu, ruangan tersedia, dan prioritas kelas', correct: true },
+      { text: 'Menu kantin hari itu dan cuaca', correct: false }
+    ],
+    correctFeedback: '✅ Abstraksi sempurna! Kamu fokus pada variabel inti: waktu, ruang, prioritas. Detail seperti nama guru atau warna seragam tidak mempengaruhi penjadwalan.',
+    wrongFeedback: '❌ Abstraksi berarti menyaring info penting dari yang tidak relevan. Untuk jadwal, yang krusial adalah: kapan (slot waktu), di mana (ruangan), dan siapa duluan (prioritas).',
+    points: 20
+  },
+  {
+    step: 4, pillar: 'Algoritma - Searching',
+    question: 'Nilai siswa: [78, 92, 56, 88, 72, 95, 64]. Cari apakah nilai 88 ada. Berapa kali minimum dengan Binary Search?',
+    options: [
+      { text: 'Harus cek 7 kali (semua data)', correct: false },
+      { text: 'Cukup 3 kali (data harus diurutkan dulu)', correct: true },
+      { text: 'Hanya 1 kali jika beruntung', correct: false }
+    ],
+    correctFeedback: '✅ Tepat! Binary Search memotong data setengah setiap kali. Tapi syaratnya data HARUS terurut dulu! (56, 64, 72, 78, 88, 92, 95)',
+    wrongFeedback: '❌ Binary Search sangat efisien tapi perlu data terurut. Dengan 7 elemen, setiap pencarian mengurangi area setengah: 7→4→2→1 = ~3 langkah.',
+    points: 20
+  },
+  {
+    step: 5, pillar: 'Algoritma - Sorting',
+    question: 'Nilai siswa acak: [78, 92, 56, 88, 72]. Setelah Bubble Sort iterasi 1?',
+    options: [
+      { text: '[56, 72, 78, 88, 92] - Sudah terurut semua', correct: false },
+      { text: '[78, 56, 88, 72, 92] - Mulai bergerak', correct: false },
+      { text: '[78, 92, 56, 88, 92] - Elemen terbesar ke belakang', correct: true }
+    ],
+    correctFeedback: '✅ Benar! Bubble Sort = bandingkan pasangan, tukar jika salah urutan. Iterasi 1: nilai terbesar bergerak ke belakang. Perlu 4 iterasi lagi untuk semua terurut.',
+    wrongFeedback: '❌ Bubble Sort bekerja bertahap. Setiap iterasi, nilai terbesar dalam sisa data bergerak ke posisi akhir. Iterasi pertama: 92 pindah ke belakang.',
+    points: 20
+  }
+];
+
+let score = 0;
+let step = 0;
+let answers = [];
+
+function initGame() {
+  score = 0;
+  step = 0;
+  answers = [];
+  const maxPoints = gameData.reduce((sum, q) => sum + (q.points * difficulties[currentDifficulty].multiplier), 0);
+  document.getElementById('maxScore').textContent = Math.round(maxPoints);
+  document.getElementById('gameScore').textContent = '0';
+  document.getElementById('gameStep').textContent = '1';
+  document.getElementById('gameNextBtn').style.display = 'none';
+  document.getElementById('gameFinishBtn').style.display = 'none';
+  renderGameStep();
+  startTimer();
+}
+
+function renderGameStep() {
+  const d = gameData[step];
+  const c = document.getElementById('gameContainer');
+  c.innerHTML = `
+    <div class="rounded-xl p-5 border mb-4" style="background:#1e293b;border-color:#334155;">
+      <div class="flex items-center justify-between mb-3">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold" style="background:#a78bfa22;color:#a78bfa;">Pilar: ${d.pillar}</span>
+        <span class="text-xs font-semibold px-2 py-1 rounded" style="background:#f59e0b22;color:#f59e0b;">${difficulties[currentDifficulty].label}</span>
+      </div>
+      <p class="text-sm font-medium leading-relaxed mb-4" style="color:#e2e8f0;">${d.question}</p>
+      <div class="space-y-3" id="optionsContainer">
+        ${d.options.map((o, i) => `
+          <div class="game-node rounded-lg p-4 border-2" style="border-color:#334155;background:#0f172a;" onclick="selectAnswer(${i})" data-idx="${i}" role="button" tabindex="0" aria-label="Pilihan ${String.fromCharCode(65 + i)}: ${o.text}">
+            <div class="flex items-start gap-3">
+              <span class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold" style="background:#334155;color:#f8fafc;">${String.fromCharCode(65 + i)}</span>
+              <p class="text-sm" style="color:#cbd5e1;">${o.text}</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div id="feedbackBox" style="display:none;" class="mt-4 rounded-lg p-4 text-sm leading-relaxed"></div>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+function selectAnswer(idx) {
+  stopTimer();
+  const d = gameData[step];
+  const nodes = document.querySelectorAll('.game-node');
+  nodes.forEach(n => n.classList.add('disabled'));
+  const isCorrect = d.options[idx].correct;
+  const correctIdx = d.options.findIndex(o => o.correct);
+  nodes[correctIdx].classList.add('correct');
+  if (!isCorrect) nodes[idx].classList.add('wrong');
+  const pointsEarned = isCorrect ? Math.round(d.points * difficulties[currentDifficulty].multiplier) : 0;
+  score += pointsEarned;
+  answers.push({ step: step + 1, correct: isCorrect, pillar: d.pillar });
+  document.getElementById('gameScore').textContent = score;
+  if (isCorrect) playSound('correct');
+  else playSound('wrong');
+  const fb = document.getElementById('feedbackBox');
+  fb.style.display = 'block';
+  fb.style.background = isCorrect ? '#052e1622' : '#3b111122';
+  fb.style.color = isCorrect ? '#34d399' : '#fb7185';
+  fb.textContent = isCorrect ? d.correctFeedback : d.wrongFeedback;
+  if (step < 4) {
+    document.getElementById('gameNextBtn').style.display = 'flex';
+  } else {
+    document.getElementById('gameFinishBtn').style.display = 'flex';
+  }
+}
+
+function autoSelectWrong() {
+  const nodes = document.querySelectorAll('.game-node:not(.disabled)');
+  if (nodes.length > 0) selectAnswer(0);
+}
+
+function nextGameStep() {
+  step++;
+  document.getElementById('gameStep').textContent = step + 1;
+  document.getElementById('gameNextBtn').style.display = 'none';
+  renderGameStep();
+  startTimer();
+}
+
+function showResults() {
+  saveScore(score, currentDifficulty);
+  document.getElementById('finalScore').textContent = score;
+  let label, desc;
+  const maxPoints = Math.round(gameData.reduce((sum, q) => sum + (q.points * difficulties[currentDifficulty].multiplier), 0));
+  const percentage = Math.round(score / maxPoints * 100);
+  if (percentage >= 80) { label = '🌟 Luar Biasa!'; desc = 'Kamu menguasai Computational Thinking dengan sangat baik.'; }
+  else if (percentage >= 60) { label = '👍 Bagus!'; desc = 'Pemahaman CT-mu cukup solid. Review materi yang salah untuk sempurna.'; }
+  else { label = '💪 Terus Belajar!'; desc = 'CT butuh latihan. Ulangi materi dan coba lagi, kamu pasti bisa!'; }
+  document.getElementById('scoreLabel').textContent = label;
+  document.getElementById('scoreDesc').textContent = desc;
+  const list = document.getElementById('feedbackList');
+  list.innerHTML = answers.map(a => `
+    <div class="rounded-lg p-4 border flex items-center gap-3" style="background:#1e293b;border-color:#334155;">
+      <span class="text-lg">${a.correct ? '✅' : '❌'}</span>
+      <div>
+        <p class="text-sm font-semibold" style="color:#f8fafc;">Tahap ${a.step}: ${a.pillar}</p>
+        <p class="text-xs" style="color:${a.correct ? '#34d399' : '#fb7185'};">${a.correct ? 'Jawaban benar' : 'Jawaban salah — review materi pilar ini'}</p>
+      </div>
+    </div>
+  `).join('');
+  setTimeout(() => { lucide.createIcons(); }, 100);
+}
+
+function saveReflection() {
+  const val = document.getElementById('reflectionInput').value.trim();
+  if (!val) { showToast('Tulis refleksimu dulu ya!', 'warning'); return; }
+  try { localStorage.setItem('ct_reflection', val); } catch(e) {}
+  document.getElementById('saveConfirm').style.display = 'block';
+  showToast('Refleksi tersimpan!', 'success');
+}
+
+function loadReflection() {
+  try {
+    const saved = localStorage.getItem('ct_reflection');
+    if (saved) {
+      document.getElementById('reflectionInput').value = saved;
+      const prev = document.getElementById('prevReflection');
+      prev.style.display = 'block';
+      document.getElementById('prevReflectionText').textContent = saved;
+    }
+  } catch(e) {}
+}
+
+lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e8a313731a1f8d3',t:'MTc3NTU3NzA3MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
